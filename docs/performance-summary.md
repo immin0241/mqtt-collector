@@ -37,10 +37,10 @@
 
 | 지표 | 값 | 조건 | 출처 |
 | --- | --- | --- | --- |
-| 수집 지연 `ingest_lag_seconds` p99 | 약 **2.9 s** | 약 3 msg/s 저부하, flush 주기 2 s의 영향 | [README](../README.md) |
+| 수집 지연 `ingest_lag_seconds` p99 | 약 **2.9 s** | 약 3 msg/s 저부하, flush 주기 2 s의 영향 | Phase 2 관측(Prometheus `ingest_lag_seconds`), 별도 실험 문서 없음 |
 | 폭주 중 평온한 테넌트의 저장 지연 | p50 **127 ms** / p95 **148 ms** / max 180 ms | 다른 테넌트가 150,000건을 약 10초에 발행, 테넌트별 세션 분리 후 | [tc17-tenant-sessions](experiments/phase7-tc17-tenant-sessions.md) |
 | 폭주 종료 후 백로그 소진 | 24 s (150,000건), TC-06은 42.6 s | 위와 같음 / TC-06 조건 | 위와 같음 |
-| 경보 지연 | `created_at − triggered_at` 최대 3 ms | **경보 2건뿐. p99를 낼 표본이 아니고 부하 상태는 미측정** | [README](../README.md) |
+| 경보 지연 | `created_at − triggered_at` 최대 3 ms | **경보 2건뿐. p99를 낼 표본이 아니고 부하 상태는 미측정** | 통합 테스트 TC-08 (`test/integration/alerts_test.go`) |
 
 **해석:** 저부하의 p99 2.9초는 flush 주기(2초)가 지배한다. 부하가 높아 배치가 건수로 차면 지연은 배치 커밋 시간(약 50 ms) 수준이 된다(TC-17 평온한 테넌트의 p95 150 ms가 그 예).
 
@@ -49,7 +49,7 @@
 | 지표 | 값 | 조건 | 출처 |
 | --- | --- | --- | --- |
 | 앱 힙 | 4 → **60 MiB** (증가 56 MiB, 기준 256 MiB) | TC-06 5분, 970 msg/s | [tc06-5min](experiments/phase7-tc06-5min.md) |
-| `channel_depth` 최대 | 439 (상한 600) | 위와 같음. DB 중단 TC-02는 317 | [README](../README.md) |
+| `channel_depth` 최대 | 439 (상한 600) | 위와 같음. DB 중단 TC-02는 317 | [tc06-5min](experiments/phase7-tc06-5min.md), [notes/phase3-test-infra](notes/phase3-test-infra.md) |
 | 브로커 큐 메모리 | 큐가 찬 세션 하나당 약 130 MiB (`max_queued_messages 200000`, 메시지당 약 650 B) | | [notes/mosquitto-queue-memory](notes/mosquitto-queue-memory.md) |
 
 CPU 사용률은 측정하지 않았다.
