@@ -6,3 +6,7 @@ broker1/*
 # 에디터 스왑 파일
 *.swp
 *.swo
+
+# 로컬 작업 문서
+docs/portfolio-draft.md
+.claude/plans/

@@ -161,7 +161,7 @@ def events(sc: Scenario, start_seqs: dict[int, int] | None = None) -> Iterator[E
                 values = dict(frozen[key])
                 truth.append({"kind": "flatline", "sensor_id": s.id, "seq": seq})
 
-            rng = random.Random(f"{sc.seed}:{s.id}:{seq}:fault")
+            rng = random.Random(f"{sc.seed}:{s.id}:{seq}:fault")  # NOSONAR: 보안 용도가 아닌 시뮬레이션 난수. 같은 시드 → 같은 결과(재현성)가 요구사항이라 시드 고정 PRNG가 필요하다.
             r_range, r_bad, r_dup = rng.random(), rng.random(), rng.random()
 
             if r_range < f.out_of_range_ratio:
