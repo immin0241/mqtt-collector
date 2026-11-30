@@ -38,7 +38,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Then, add the rest of the project source code and install it
 # Installing separately from its dependencies allows optimal layer caching
-COPY . /app
+# 재귀 COPY 대신 실행에 필요한 파일만 명시한다 (.venv·__pycache__·로컬 로그가 섞이지 않게)
+COPY pyproject.toml uv.lock README.md .python-version ./
+COPY *.py control.html ./
+COPY scenarios/ ./scenarios/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked
 
