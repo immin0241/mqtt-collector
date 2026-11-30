@@ -39,6 +39,9 @@ WORKERS = 32
 QUEUE_CAPACITY = 5000
 MAX_PER_SENSOR = 2000
 
+# 발행 시점 분산·지터용 난수. 데이터 값과 무관하고 재현이 필요 없으므로 OS 난수원(SystemRandom)을 쓴다.
+_jitter_rng = random.SystemRandom()
+
 
 class SensorSpec(BaseModel):
     id: int = Field(gt=0)
@@ -151,7 +154,7 @@ async def scheduler():
             for sensor in cfg.sensors:
                 sequences.setdefault(sensor.id, 0)
 
-                due = now + random.uniform(
+                due = now + _jitter_rng.uniform(
                     0.0, cfg.interval_seconds
                 )
 
@@ -216,7 +219,7 @@ async def scheduler():
 
             sequences[sensor.id] = payload["seq"] + 1
 
-        jitter = random.uniform(
+        jitter = _jitter_rng.uniform(
             -cfg.jitter_fraction, cfg.jitter_fraction
         )
 
@@ -226,7 +229,7 @@ async def scheduler():
         current = time.monotonic()
         if next_due <= current:
             next_due = current + cfg.interval_seconds * (
-                    1 + random.uniform(
+                    1 + _jitter_rng.uniform(
                 -cfg.jitter_fraction, cfg.jitter_fraction
             )
             )
@@ -307,13 +310,19 @@ async def run_publisher():
             await asyncio.sleep(2.0)
 
 
+def _read_text(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global stop_event, config, config_version
 
     if INITIAL_CONFIG and os.path.exists(INITIAL_CONFIG):
-        with open(INITIAL_CONFIG, encoding="utf-8") as f:
-            config = PublisherConfig.model_validate_json(f.read())
+        # 파일 I/O 는 이벤트 루프를 막지 않도록 스레드에서 수행한다.
+        raw = await asyncio.to_thread(_read_text, INITIAL_CONFIG)
+        config = PublisherConfig.model_validate_json(raw)
         config_version += 1
 
     stop_event = asyncio.Event()
@@ -328,11 +337,9 @@ async def lifespan(app: FastAPI):
             sensor.stop(graceful=True)
             sensor_task.cancel()
         task.cancel()
-
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
+        # 취소된 발행 태스크의 종료를 기다린다. asyncio.wait 는 태스크의 CancelledError 를
+        # 전파하지 않으므로, lifespan 자신이 취소된 경우의 CancelledError 를 삼키지 않는다.
+        await asyncio.wait([task])
 
 
 PUBLIC_PATHS = {"/healthz", "/control"}

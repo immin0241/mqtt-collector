@@ -48,7 +48,7 @@ class ModelParams:
 
 def default_params(seed: int, sensor_id: int) -> ModelParams:
     """센서마다 조금씩 다른 기본 계수. (seed, sensor_id) 로만 결정된다."""
-    rng = random.Random(f"{seed}:{sensor_id}:params")
+    rng = random.Random(f"{seed}:{sensor_id}:params")  # NOSONAR: 보안 용도가 아닌 시뮬레이션 난수. 같은 시드 → 같은 결과(재현성)가 요구사항이라 시드 고정 PRNG가 필요하다.
     return ModelParams(
         base_temp=round(rng.uniform(10.0, 20.0), 2),
         temp_amplitude=round(rng.uniform(5.0, 10.0), 2),
@@ -61,7 +61,7 @@ def default_params(seed: int, sensor_id: int) -> ModelParams:
 
 
 def _event_rng(seed: int, sensor_id: int, k: int) -> random.Random:
-    return random.Random(f"{seed}:{sensor_id}:{k}")
+    return random.Random(f"{seed}:{sensor_id}:{k}")  # NOSONAR: 보안 용도가 아닌 시뮬레이션 난수. 같은 시드 → 같은 결과(재현성)가 요구사항이라 시드 고정 PRNG가 필요하다.
 
 
 def temperature(p: ModelParams, t: float, noise: float) -> float:

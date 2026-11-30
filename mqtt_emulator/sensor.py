@@ -17,6 +17,9 @@ import aiomqtt
 import model as physics
 from seqstore import SeqStore
 
+# 발행 시점 분산·지터용 난수. 측정값은 시드 기반 물리 모델(model.py)이 만들고, 여기 지터는 재현이 필요 없어 OS 난수원을 쓴다.
+_jitter_rng = random.SystemRandom()
+
 
 def build_reading(
     sensor_id: int,
@@ -166,7 +169,7 @@ class Sensor:
 
     async def _publish_loop(self, client: aiomqtt.Client):
         # 센서들이 같은 순간에 발행하지 않도록 첫 발행을 분산한다.
-        await asyncio.sleep(random.uniform(0.0, self.interval))
+        await asyncio.sleep(_jitter_rng.uniform(0.0, self.interval))
         while True:
             if not self.paused:
                 reading = build_reading(self.id, self.type, self.seq, self.seed, self.params, self.t0)
@@ -180,5 +183,5 @@ class Sensor:
                     self._seqs.save()
                 self.seq += 1
                 self.published += 1
-            jitter = random.uniform(-self.jitter, self.jitter)
+            jitter = _jitter_rng.uniform(-self.jitter, self.jitter)
             await asyncio.sleep(self.interval * (1 + jitter))
