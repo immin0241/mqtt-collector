@@ -176,9 +176,14 @@ class Runner:
             self.store.save()
             self.publish_log.close()
             self.truth_log.close()
-            with open(os.path.join(self.out_dir, "stats.json"), "w", encoding="utf-8") as f:
-                json.dump(self.stats.to_dict(), f, indent=2)
+            # 파일 I/O 는 이벤트 루프를 막지 않도록 스레드에서 수행한다.
+            await asyncio.to_thread(_write_json, os.path.join(self.out_dir, "stats.json"), self.stats.to_dict())
         return self.stats
+
+
+def _write_json(path: str, data: dict) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
 
 
 def main():

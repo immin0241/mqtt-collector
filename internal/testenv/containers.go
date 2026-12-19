@@ -100,6 +100,14 @@ func (p *Postgres) applyMigrations(t testing.TB) {
 
 	conn := p.Conn(t)
 	defer conn.Close(ctx)
+
+	// 마이그레이션 중에는 TimescaleDB 작업 스케줄러를 멈춘다.
+	// 정책(연속 집계 갱신·압축)은 등록 직후 실행되므로, 000009가 등록한 갱신 작업이
+	// 000011의 DROP MATERIALIZED VIEW/TABLE과 겹치면 deadlock(40P01)이 난다(CI에서 간헐 발생).
+	// 다 적용한 뒤 다시 켜서 테스트 중 정책 동작은 그대로 둔다. docs/notes/timescaledb-jobs-during-migration.md
+	if _, err := conn.Exec(ctx, `SELECT _timescaledb_functions.stop_background_workers()`); err != nil {
+		t.Fatalf("stop timescaledb background workers: %v", err)
+	}
 	for _, f := range files {
 		sql, err := os.ReadFile(f)
 		if err != nil {
@@ -108,6 +116,9 @@ func (p *Postgres) applyMigrations(t testing.TB) {
 		if _, err := conn.Exec(ctx, string(sql)); err != nil {
 			t.Fatalf("apply %s: %v", filepath.Base(f), err)
 		}
+	}
+	if _, err := conn.Exec(ctx, `SELECT _timescaledb_functions.start_background_workers()`); err != nil {
+		t.Fatalf("start timescaledb background workers: %v", err)
 	}
 }
 
